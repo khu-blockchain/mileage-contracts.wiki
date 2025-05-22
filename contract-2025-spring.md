@@ -138,7 +138,6 @@ struct DocumentResult {
 
 ```solidity
 event DocSubmitted(uint256 indexed documentIndex, bytes32 indexed studentId, bytes32 docHash);
-
 ```
 
 - 학생이 문서를 제출할 때 발생
@@ -162,7 +161,6 @@ event DocApproved(uint256 indexed documentIndex, bytes32 indexed studentId, uint
 
 ```solidity
 event DocRejected(uint256 indexed documentIndex, bytes32 indexed studentId, bytes32 reasonHash);
-
 ```
 
 - 관리자가 문서 제출을 반려할 때 발생
@@ -327,7 +325,6 @@ function getPendingAccountChange(bytes32 studentId) public view returns (address
 
 ```solidity
 function hasPendingAccountChange(bytes32 studentId) public view returns (bool)
-
 ```
 
 - 학생의 대기 중인 계정 변경 요청 존재 여부 확인
@@ -338,15 +335,15 @@ function hasPendingAccountChange(bytes32 studentId) public view returns (bool)
 
 ```solidity
 function registerStudent(bytes32 studentId) external
-
 ```
 
 - 새 학생 등록
 - `studentId`: 학생 식별자
 1. 학생 ID와 계정 유효성 검증
 2. 학생 ID와 계정 주소 매핑 저장
+3. `StudentRegistered(학생해시, 계정주소)`  이벤트 발생
 
-### \_validateAccount
+### _validateAccount
 
 ```solidity
 function _validateAccount() internal view returns (bytes32)
@@ -369,7 +366,7 @@ function submitDocument(bytes32 docHash) external returns (uint256) whenNotPause
 - `docHash`: 문서 해시
 1. 계정 유효성 검증
 2. 문서 제출 정보 저장
-3. 이벤트 발생
+3. `DocSubmitted(제출된 문서 인덱스, 학생해시, 문서해시)` 이벤트 발생
 
 ### approveDocument
 
@@ -385,6 +382,7 @@ function approveDocument(uint256 documentIndex, uint256 amount, bytes32 reasonHa
 1. 문서 인덱스와 상태 검증
 2. 금액이 0이면 거부 처리
 3. 승인 시 상태 업데이트 및 토큰 발행
+4. `DocApproved(승인된 문서 인덱스, 학생해시, 마일리지 토큰량)` 이벤트 발생
 
 ### burnFrom
 
@@ -393,13 +391,13 @@ function burnFrom(bytes32 studentId, address account, uint256 amount) external o
 
 ```
 
-- 학생의 마일리지 토큰 소각
+- 학생의 마일리지 토큰 소각(회수)
 - `studentId`: 학생 식별자
 - `account`: 계정 주소
 - `amount`: 소각할 양
 1. 계정 또는 학생 ID로 대상 확인 - `account`와 `studentId` 둘 중 0이아닌 값을 기준으로 학생 찾음
 2. 토큰 소각 실행
-3. 이벤트 발생
+3. `MileageBurned(학생 해시, 하생 계정, 회수한 어드민, 수량)`이벤트 발생
 
 ### proposeAccountChange
 
@@ -413,7 +411,7 @@ function proposeAccountChange(address targetAccount) external whenNotPaused
 1. 대상 계정 유효성 검증
 2. 현재 계정 검증
 3. 변경 요청 정보 저장
-4. 이벤트 발생
+4. `AccountChangeProposed(학생해시, 현재 계정 주소, 변경할 계정 주소)``이벤트 발생
 
 ### confirmAccountChange
 
@@ -427,7 +425,8 @@ function confirmAccountChange(bytes32 studentId) external whenNotPaused
 1. 요청 유효성 검증
 2. 학생 기록 업데이트
 3. 토큰 잔액 이전
-4. 이벤트 발생
+4. `AccountChangeConfirmed(학생해시, 현재 계정 주소, 바꿀주소)`이벤트 발생
+5. `AccountChanged(학생해시, 기존 계정 주소,  바뀐 계정 주소)` 이벤트 발생
 
 ### changeAccount
 
@@ -442,29 +441,27 @@ function changeAccount(bytes32 studentId, address targetAccount) external onlyAd
 1. 현재 계정 정보 조회
 2. 학생 기록 업데이트
 3. 토큰 잔액 이전
-4. 이벤트 발생
+4. `AccountChanged(학생해시, 기존 계정 주소,  바뀐 계정 주소)` 이벤트 발생
 
 ### updateStudentRecord
 
 ```solidity
 function updateStudentRecord(bytes32 studentId, address targetAccount, bool _clear) external onlyAdmin
-
 ```
 
-- 학생 기록 즉시 업데이트함
+- 관리자가 학생 기록 즉시 업데이트함
 - `studentId`: 학생 식별자
 - `targetAccount`: 새 계정 주소
 - `_clear`: 이전 계정 매핑 삭제 여부
 1. 학생 ID 유효성 검증
 2. 이전 계정 매핑 삭제(optional)
 3. 학생 기록 업데이트
-4. 이벤트 발생
+4. `StudentRecordUpdated(학생해시, 기존 계정 주소, 바뀐 주소);` 이벤트 발생
 
 ### transferFromToken
 
 ```solidity
 function transferFromToken(bytes32 fromStudentId, bytes32 toStudentId, uint256 amount) external onlyAdmin
-
 ```
 
 - 학생 간 토큰 직접 이전
